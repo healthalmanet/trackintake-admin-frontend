@@ -1058,7 +1058,7 @@ export default function ApproveProfiles() {
                               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Granted Feature Privileges</span>
                               <div className="flex flex-wrap gap-2">
                                 {[
-                                  { label: "AI Diet Plans", enabled: selectedProfile.active_subscription.features.ai_diet },
+                                  { label: "Personalized Diet Plans", enabled: selectedProfile.active_subscription.features.ai_diet },
                                   { label: "Manual Diet Plans", enabled: selectedProfile.active_subscription.features.manual_diet },
                                   { label: "Chat Support", enabled: selectedProfile.active_subscription.features.chat },
                                   { label: "Online Telehealth", enabled: selectedProfile.active_subscription.features.online_appointment },

@@ -8,11 +8,10 @@ import * as api from "../api/plans";
 
 const PATIENT_FEATURE_FIELDS = [
   { key: "appointment_allowed", label: "Appointments" },
-  { key: "ai_diet_allowed", label: "AI Diet Formulation" },
+  { key: "ai_diet_allowed", label: "Personalized Diet Plan" },
   { key: "weight_tracker_allowed", label: "Weight Tracker" },
   { key: "nutrition_search_allowed", label: "Nutrition Search" },
-  { key: "custom_reminder_allowed", label: "Custom Reminders" },
-  { key: "chat_allowed", label: "Chat Support" },
+  { key: "chat_allowed", label: "Chat with Nutritionist" },
   { key: "Fat_Calculator_allowed", label: "Body Fat Calculator" },
   { key: "BMI_Calculator_allowed", label: "BMI Calculator" },
   { key: "meal_log_allowed", label: "Meal Log" },
@@ -20,7 +19,7 @@ const PATIENT_FEATURE_FIELDS = [
 ];
 
 const NUTRITIONIST_FEATURE_FIELDS = [
-  { key: "nutri_ai_diet_allowed", label: "AI Diet Engine" },
+  { key: "nutri_ai_diet_allowed", label: "Personalized Diet Planner" },
   { key: "nutri_manual_diet_allowed", label: "Manual Diet Planner" },
   { key: "nutri_bulk_upload_allowed", label: "Bulk Patient Upload" },
   { key: "nutri_lab_reports_allowed", label: "Lab Reports Analysis" },
