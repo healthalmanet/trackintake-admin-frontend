@@ -1039,15 +1039,12 @@ export default function ApproveProfiles() {
                               </p>
                             </div>
                             <div className="p-3 bg-white/80 rounded-xl border border-slate-200">
-                              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">In-House Consults Remaining</span>
+                              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">Consultations Remaining</span>
                               <p className="text-base font-black text-slate-900 mt-0.5">
-                                {selectedProfile.active_subscription.remaining_inhouse ?? "—"}
-                              </p>
-                            </div>
-                            <div className="p-3 bg-white/80 rounded-xl border border-slate-200">
-                              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">Expert Consults Remaining</span>
-                              <p className="text-base font-black text-slate-900 mt-0.5">
-                                {selectedProfile.active_subscription.remaining_expert ?? "—"}
+                                {Math.max(
+                                  selectedProfile.active_subscription.remaining_inhouse ?? 0,
+                                  selectedProfile.active_subscription.remaining_expert ?? 0
+                                )}
                               </p>
                             </div>
                           </div>

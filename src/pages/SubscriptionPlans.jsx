@@ -437,17 +437,15 @@ function PlanCard({ plan, onEdit, onToggleActive, isToggling }) {
               </span>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 text-center">
+            <div className="text-center">
               <div className="bg-orange-50/50 p-2.5 rounded-2xl border border-orange-100">
-                <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">In-House</span>
+                <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Free Consultations with Nutritionist</span>
                 <span className="text-sm font-black text-orange-600">
-                  {plan.inhouse_consults ? `${plan.inhouse_consults} sessions` : "Unlimited"}
-                </span>
-              </div>
-              <div className="bg-purple-50/50 p-2.5 rounded-2xl border border-purple-100">
-                <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Specialist Expert</span>
-                <span className="text-sm font-black text-purple-600">
-                  {plan.expert_consults ? `${plan.expert_consults} sessions` : "Unlimited"}
+                  {!plan.appointment_allowed
+                    ? "Not Included"
+                    : Math.max(plan.inhouse_consults || 0, plan.expert_consults || 0) > 0
+                    ? `${Math.max(plan.inhouse_consults || 0, plan.expert_consults || 0)} sessions`
+                    : "Unlimited"}
                 </span>
               </div>
             </div>
@@ -493,12 +491,16 @@ function PlanModal({ mode, plan, initialPlanType, onClose, onSave }) {
     e.preventDefault();
     setSaving(true);
     try {
+      const consultCount =
+        !isNutri && !form.appointment_allowed
+          ? 0
+          : Math.max(parseInt(form.inhouse_consults) || 0, parseInt(form.expert_consults) || 0);
       const payload = {
         ...form,
         price: parseInt(form.price) || 0,
         duration_days: parseInt(form.duration_days) || 0,
-        inhouse_consults: parseInt(form.inhouse_consults) || 0,
-        expert_consults: parseInt(form.expert_consults) || 0,
+        inhouse_consults: consultCount,
+        expert_consults: consultCount,
         nutri_max_patients: parseInt(form.nutri_max_patients) || 0,
       };
 
@@ -600,48 +602,6 @@ function PlanModal({ mode, plan, initialPlanType, onClose, onSave }) {
             </div>
           </div>
 
-          {/* Conditional Consultation / Capacity Limits */}
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-            <h4 className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-2.5">
-              {isNutri ? "Practitioner Patient Capacity" : "Included Consultations (0 = Unlimited)"}
-            </h4>
-            {isNutri ? (
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Maximum Assigned Patients</label>
-                <input
-                  type="number"
-                  min="0"
-                  value={form.nutri_max_patients || 0}
-                  onChange={(e) => setVal("nutri_max_patients", e.target.value)}
-                  className="w-full sm:w-48 px-3.5 py-2 text-xs md:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-400/20 font-bold"
-                />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">In-House Consultations</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.inhouse_consults || 0}
-                    onChange={(e) => setVal("inhouse_consults", e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs md:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400/20 font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Specialist Consultations</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.expert_consults || 0}
-                    onChange={(e) => setVal("expert_consults", e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs md:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400/20 font-bold"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* Feature Toggles */}
           <div>
             <h4 className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-2.5">
@@ -669,6 +629,43 @@ function PlanModal({ mode, plan, initialPlanType, onClose, onSave }) {
               ))}
             </div>
           </div>
+
+          {/* Conditional Consultation / Capacity Limits */}
+          {(isNutri || form.appointment_allowed) && (
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+              <h4 className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-2.5">
+                {isNutri ? "Practitioner Patient Capacity" : "Free Consultations Included (0 = Unlimited)"}
+              </h4>
+              {isNutri ? (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Maximum Assigned Patients</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.nutri_max_patients || 0}
+                    onChange={(e) => setVal("nutri_max_patients", e.target.value)}
+                    className="w-full sm:w-48 px-3.5 py-2 text-xs md:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-400/20 font-bold"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Free Consultations (0 = Unlimited)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={Math.max(parseInt(form.inhouse_consults) || 0, parseInt(form.expert_consults) || 0)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm((f) => ({ ...f, inhouse_consults: val, expert_consults: val }));
+                    }}
+                    className="w-full px-3.5 py-2 text-xs md:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400/20 font-bold"
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Active Status */}
           <div className="flex items-center justify-between pt-3 border-t border-slate-100">
