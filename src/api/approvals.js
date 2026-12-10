@@ -7,6 +7,8 @@ export const getApprovals = async (filters = {}, page = 1, pageSize = 15) => {
   if (filters.category && filters.category !== "all") params.append("category", filters.category);
   if (filters.status && filters.status !== "all") params.append("status", filters.status);
   if (filters.search) params.append("search", filters.search);
+  if (filters.date_from) params.append("date_from", filters.date_from);
+  if (filters.date_to) params.append("date_to", filters.date_to);
 
   const res = await fetch(`${BASE}/?${params.toString()}`);
   if (!res.ok) throw new Error("Failed to fetch approvals data");

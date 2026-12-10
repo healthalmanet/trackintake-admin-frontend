@@ -32,6 +32,8 @@ export default function Payables() {
   const [viewType, setViewType] = useState("all"); // all, payouts, refunds
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalFiltered, setTotalFiltered] = useState(0);
@@ -76,6 +78,8 @@ export default function Payables() {
         type: viewType,
         status: statusFilter,
         search,
+        date_from: dateFrom,
+        date_to: dateTo,
       }, page, 15);
 
       if (data && data.status === "success") {
@@ -91,7 +95,7 @@ export default function Payables() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [viewType, statusFilter, search, page]);
+  }, [viewType, statusFilter, search, dateFrom, dateTo, page]);
 
   useEffect(() => {
     fetchPayables();
@@ -413,9 +417,9 @@ export default function Payables() {
           </button>
         </div>
 
-        {/* Search & Status Filter */}
-        <div className="flex items-center gap-2 flex-1 max-w-lg">
-          <div className="relative flex-1">
+        {/* Search, Status & Date Range Filter */}
+        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
+          <div className="relative flex-1 min-w-[200px] max-w-xs">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input
               type="text"
@@ -425,6 +429,34 @@ export default function Payables() {
               className="w-full pl-9 pr-4 py-2 text-xs font-semibold bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 transition"
             />
           </div>
+
+          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5">
+            <span className="text-[10px] font-bold text-gray-400 uppercase">From:</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+              className="text-xs font-semibold text-gray-800 bg-transparent focus:outline-none cursor-pointer"
+            />
+          </div>
+          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5">
+            <span className="text-[10px] font-bold text-gray-400 uppercase">To:</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+              className="text-xs font-semibold text-gray-800 bg-transparent focus:outline-none cursor-pointer"
+            />
+          </div>
+          {(dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={() => { setDateFrom(""); setDateTo(""); setPage(1); }}
+              className="px-2.5 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl border border-rose-200 transition cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
 
           <select
             value={statusFilter}

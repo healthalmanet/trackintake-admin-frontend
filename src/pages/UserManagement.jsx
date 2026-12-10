@@ -69,8 +69,10 @@ export default function UserManagement({ pageState = {} }) {
   const [dSearch, setDSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState(pageState.role || "All");
   const [statusFilter, setStatusFilter] = useState(pageState.statusFilter || "All");
-  const [dateFilterMode, setDateFilterMode] = useState("date");
+  const [dateFilterMode, setDateFilterMode] = useState("range");
   const [dateFilter, setDateFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [cityFilter, setCityFilter] = useState("");
 
   // Detail Modal
@@ -126,7 +128,10 @@ export default function UserManagement({ pageState = {} }) {
     try {
       const filters = { search: dSearch, role: roleFilter, status: statusFilter };
       if (cityFilter) filters.city = cityFilter;
-      if (dateFilter) {
+      if (dateFilterMode === "range") {
+        if (dateFrom) filters.date_from = dateFrom;
+        if (dateTo) filters.date_to = dateTo;
+      } else if (dateFilter) {
         if (dateFilterMode === "date") filters.date = dateFilter;
         else if (dateFilterMode === "month") { const [y, m] = dateFilter.split("-"); filters.month = m; filters.year = y; }
         else if (dateFilterMode === "year") filters.year = dateFilter;
@@ -141,18 +146,20 @@ export default function UserManagement({ pageState = {} }) {
     } finally {
       setLoading(false);
     }
-  }, [dSearch, page, roleFilter, statusFilter, dateFilter, dateFilterMode, cityFilter]);
+  }, [dSearch, page, roleFilter, statusFilter, dateFilter, dateFrom, dateTo, dateFilterMode, cityFilter]);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
   const activeCount = users.filter(u => u.is_active).length;
-  const isFiltered = search || cityFilter || dateFilter || roleFilter !== "All" || statusFilter !== "All";
+  const isFiltered = search || cityFilter || dateFilter || dateFrom || dateTo || roleFilter !== "All" || statusFilter !== "All";
 
   const resetFilters = () => {
     setSearch("");
     setDSearch("");
     setCityFilter("");
     setDateFilter("");
+    setDateFrom("");
+    setDateTo("");
     setRoleFilter("All");
     setStatusFilter("All");
     setPage(1);
@@ -352,25 +359,45 @@ export default function UserManagement({ pageState = {} }) {
             </div>
 
             {/* Date filter selector */}
-            <div className="flex border border-slate-200 rounded-xl overflow-hidden bg-slate-50 shadow-2xs">
+            <div className="flex flex-wrap items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50 shadow-2xs">
               <select
                 value={dateFilterMode}
-                onChange={e => { setDateFilterMode(e.target.value); setDateFilter(""); }}
+                onChange={e => { setDateFilterMode(e.target.value); setDateFilter(""); setDateFrom(""); setDateTo(""); setPage(1); }}
                 className="bg-slate-100 border-r border-slate-200 text-xs font-bold px-2.5 py-2 text-slate-600 focus:outline-none cursor-pointer"
               >
-                <option value="date">Date</option>
+                <option value="range">Date Range</option>
+                <option value="date">Exact Date</option>
                 <option value="month">Month</option>
                 <option value="year">Year</option>
               </select>
-              <input
-                type={dateFilterMode === "year" ? "number" : dateFilterMode}
-                min={dateFilterMode === "year" ? "2020" : undefined}
-                max={dateFilterMode === "year" ? "2100" : undefined}
-                value={dateFilter}
-                onChange={e => { setDateFilter(e.target.value); setPage(1); }}
-                placeholder={dateFilterMode === "year" ? "YYYY" : undefined}
-                className="pl-2.5 pr-3 py-2 text-xs md:text-sm bg-transparent focus:outline-none text-slate-700 w-28"
-              />
+              {dateFilterMode === "range" ? (
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">From:</span>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    onChange={e => { setDateFrom(e.target.value); setPage(1); }}
+                    className="text-xs font-semibold bg-transparent focus:outline-none text-slate-700 cursor-pointer"
+                  />
+                  <span className="text-[10px] font-bold text-slate-400 uppercase ml-1">To:</span>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={e => { setDateTo(e.target.value); setPage(1); }}
+                    className="text-xs font-semibold bg-transparent focus:outline-none text-slate-700 cursor-pointer"
+                  />
+                </div>
+              ) : (
+                <input
+                  type={dateFilterMode === "year" ? "number" : dateFilterMode}
+                  min={dateFilterMode === "year" ? "2020" : undefined}
+                  max={dateFilterMode === "year" ? "2100" : undefined}
+                  value={dateFilter}
+                  onChange={e => { setDateFilter(e.target.value); setPage(1); }}
+                  placeholder={dateFilterMode === "year" ? "YYYY" : undefined}
+                  className="pl-2.5 pr-3 py-2 text-xs md:text-sm bg-transparent focus:outline-none text-slate-700 w-32"
+                />
+              )}
             </div>
 
             {/* Role dropdown */}

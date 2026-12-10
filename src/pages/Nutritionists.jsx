@@ -353,6 +353,8 @@ export default function Nutritionists({ pageState }) {
   const [typeFilter, setTypeFilter] = useState(() => pageState?.type || "All");
   const [verifiedFilter, setVerifiedFilter] = useState(() => pageState?.verified || "All");
   const [virtualFilter, setVirtualFilter] = useState("All");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   useEffect(() => {
     if (pageState?.type) setTypeFilter(pageState.type);
@@ -417,9 +419,14 @@ export default function Nutritionists({ pageState }) {
         (virtualFilter === "yes" && n.is_virtual_enabled) ||
         (virtualFilter === "no" && !n.is_virtual_enabled);
 
-      return nameMatch && typeMatch && verifiedMatch && virtualMatch;
+      const rawDate = n.created_at || n.date_joined || "";
+      const itemDate = rawDate ? String(rawDate).slice(0, 10) : "";
+      const fromMatch = !dateFrom || (itemDate && itemDate >= dateFrom);
+      const toMatch = !dateTo || (itemDate && itemDate <= dateTo);
+
+      return nameMatch && typeMatch && verifiedMatch && virtualMatch && fromMatch && toMatch;
     });
-  }, [nutritionists, search, typeFilter, verifiedFilter, virtualFilter]);
+  }, [nutritionists, search, typeFilter, verifiedFilter, virtualFilter, dateFrom, dateTo]);
 
   if (loading) {
     return (
@@ -528,13 +535,35 @@ export default function Nutritionists({ pageState }) {
           <option value="no">In-Clinic Only</option>
         </select>
 
-        {(search || typeFilter !== "All" || verifiedFilter !== "All" || virtualFilter !== "All") && (
+        {/* Date Range filter */}
+        <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1">
+          <span className="text-[10px] font-bold text-gray-400 uppercase">From:</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="text-xs font-semibold text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1">
+          <span className="text-[10px] font-bold text-gray-400 uppercase">To:</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="text-xs font-semibold text-gray-700 bg-transparent focus:outline-none cursor-pointer"
+          />
+        </div>
+
+        {(search || typeFilter !== "All" || verifiedFilter !== "All" || virtualFilter !== "All" || dateFrom || dateTo) && (
           <button
             onClick={() => {
               setSearch("");
               setTypeFilter("All");
               setVerifiedFilter("All");
               setVirtualFilter("All");
+              setDateFrom("");
+              setDateTo("");
             }}
             className="ml-auto text-xs font-semibold text-orange-500 hover:text-orange-600 cursor-pointer"
           >

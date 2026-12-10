@@ -192,7 +192,8 @@ export default function Notifications({ onUnreadChange }) {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All Types");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [dateFilter, setDateFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [simulating, setSimulating] = useState(false);
   const [showSimMenu, setShowSimMenu] = useState(false);
 
@@ -270,7 +271,7 @@ export default function Notifications({ onUnreadChange }) {
     }
   };
 
-  const hasFilters = search || typeFilter !== "All Types" || statusFilter !== "All" || dateFilter;
+  const hasFilters = search || typeFilter !== "All Types" || statusFilter !== "All" || dateFrom || dateTo;
 
   const filtered = useMemo(() => {
     return [...notifications]
@@ -284,10 +285,12 @@ export default function Notifications({ onUnreadChange }) {
           String(n.user_id || "").includes(q);
         const matchType = typeFilter === "All Types" || n.type === typeFilter;
         const matchStatus = statusFilter === "All" || (statusFilter === "Unread" ? !n.is_read : n.is_read);
-        const matchDate = !dateFilter || (n.created_at && n.created_at.startsWith(dateFilter));
-        return matchSearch && matchType && matchStatus && matchDate;
+        const itemDate = n.created_at ? n.created_at.slice(0, 10) : "";
+        const matchFrom = !dateFrom || (itemDate && itemDate >= dateFrom);
+        const matchTo = !dateTo || (itemDate && itemDate <= dateTo);
+        return matchSearch && matchType && matchStatus && matchFrom && matchTo;
       });
-  }, [notifications, search, typeFilter, statusFilter, dateFilter]);
+  }, [notifications, search, typeFilter, statusFilter, dateFrom, dateTo]);
 
   const grouped = groupByDate(filtered);
 
@@ -492,12 +495,24 @@ export default function Notifications({ onUnreadChange }) {
           <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
         </div>
 
-        <input
-          type="date"
-          value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
-          className="py-2 px-3 text-xs bg-white border border-slate-200 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-orange-300 text-slate-700 font-medium"
-        />
+        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
+          <span className="text-[10px] font-bold text-slate-400 uppercase">From:</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
+          <span className="text-[10px] font-bold text-slate-400 uppercase">To:</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+          />
+        </div>
 
         {hasFilters && (
           <button
@@ -505,7 +520,8 @@ export default function Notifications({ onUnreadChange }) {
               setSearch("");
               setTypeFilter("All Types");
               setStatusFilter("All");
-              setDateFilter("");
+              setDateFrom("");
+              setDateTo("");
             }}
             className="flex items-center gap-1 px-3 py-2 text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition cursor-pointer"
           >

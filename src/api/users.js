@@ -10,6 +10,8 @@ export const getUsers = async (filters = {}, page = 1, pageSize = 10) => {
   if (filters.city) params.append("city", filters.city);
   if (filters.country) params.append("country", filters.country);
   if (filters.date) params.append("date", filters.date);
+  if (filters.date_from) params.append("date_from", filters.date_from);
+  if (filters.date_to) params.append("date_to", filters.date_to);
   if (filters.month) params.append("month", filters.month);
   if (filters.year) params.append("year", filters.year);
   const res = await fetch(`${BASE}/user-list-create/?${params}`);

@@ -34,6 +34,8 @@ export default function SubscriptionPayments({ pageState = {} }) {
   const [planFilter, setPlanFilter] = useState("all");
   const [timeRange, setTimeRange] = useState(pageState.timeRange || "all");
   const [selectedDate, setSelectedDate] = useState(pageState.date || new Date().toISOString().split("T")[0]);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedMonth, setSelectedMonth] = useState(pageState.month || new Date().toISOString().slice(0, 7));
   const [selectedYear, setSelectedYear] = useState(pageState.year || new Date().getFullYear().toString());
 
@@ -75,6 +77,10 @@ export default function SubscriptionPayments({ pageState = {} }) {
 
   const buildParams = useCallback(() => {
     const p = {};
+    if (timeRange === "range") {
+      if (dateFrom) p.date_from = dateFrom;
+      if (dateTo) p.date_to = dateTo;
+    }
     if (timeRange === "date") p.date = selectedDate;
     if (timeRange === "month") {
       const [y, m] = selectedMonth.split("-");
@@ -83,7 +89,7 @@ export default function SubscriptionPayments({ pageState = {} }) {
     }
     if (timeRange === "year") p.year = selectedYear;
     return p;
-  }, [timeRange, selectedDate, selectedMonth, selectedYear]);
+  }, [timeRange, selectedDate, dateFrom, dateTo, selectedMonth, selectedYear]);
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -137,7 +143,9 @@ export default function SubscriptionPayments({ pageState = {} }) {
   }));
 
   const timeLabel =
-    timeRange === "date"
+    timeRange === "range"
+      ? `${dateFrom ? fmt(dateFrom) : "Start"} → ${dateTo ? fmt(dateTo) : "End"}`
+      : timeRange === "date"
       ? new Date(selectedDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
       : timeRange === "month"
       ? new Date(selectedMonth + "-01").toLocaleDateString("en-IN", { month: "long", year: "numeric" })
@@ -172,6 +180,28 @@ export default function SubscriptionPayments({ pageState = {} }) {
 
         {/* Date / Period Controls */}
         <div className="flex flex-wrap items-center gap-2">
+          {timeRange === "range" && (
+            <>
+              <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase">From:</span>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+                  className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase">To:</span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+                  className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                />
+              </div>
+            </>
+          )}
           {timeRange === "date" && (
             <input
               type="date"
@@ -206,6 +236,7 @@ export default function SubscriptionPayments({ pageState = {} }) {
               className="appearance-none pl-3.5 pr-8 py-2 text-xs md:text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl shadow-xs focus:outline-none focus:ring-2 focus:ring-orange-400/20 cursor-pointer"
             >
               <option value="all">All Time</option>
+              <option value="range">Date Range</option>
               <option value="date">Specific Date</option>
               <option value="month">Monthly</option>
               <option value="year">Annual</option>
