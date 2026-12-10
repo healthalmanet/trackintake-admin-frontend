@@ -194,6 +194,12 @@ function DetailsModal({ profile, onClose, onAssign, onToggleVerify }) {
                 <span className="text-gray-400 font-medium">Registration Number</span>
                 <span className="font-semibold text-gray-800">{profile.registration_number || "—"}</span>
               </div>
+              {(profile.city || profile.state) && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400 font-medium">City &amp; State</span>
+                  <span className="font-semibold text-gray-800">{[profile.city, profile.state].filter(Boolean).join(", ")}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-gray-400 font-medium">Clinic Location</span>
                 <span className="font-semibold text-gray-800">{profile.offline_location || "—"}</span>

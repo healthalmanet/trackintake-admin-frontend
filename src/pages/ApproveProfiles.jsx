@@ -413,6 +413,14 @@ export default function ApproveProfiles() {
                       <span className="text-slate-400">License / Reg:</span>
                       <span className="font-mono text-slate-700 font-semibold">{p.registration_number || "Not listed"}</span>
                     </div>
+                    {(p.city || p.state) && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Location:</span>
+                        <span className="font-semibold text-slate-700 truncate max-w-[170px]">
+                          {[p.city, p.state].filter(Boolean).join(", ")}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -564,10 +572,12 @@ export default function ApproveProfiles() {
                           <a href={`tel:${selectedProfile.phone_number}`} className="hover:underline hover:text-emerald-600 font-semibold">{selectedProfile.phone_number}</a>
                         </span>
                       )}
-                      {(selectedProfile.city || selectedProfile.country) && (
+                      {(selectedProfile.city || selectedProfile.state || selectedProfile.country) && (
                         <span className="flex items-center gap-1.5 text-slate-700 capitalize">
                           <MapPin size={14} className="text-blue-500" />
-                          <span className="font-semibold">{[selectedProfile.city, selectedProfile.country].filter(Boolean).join(", ")}</span>
+                          <span className="font-semibold">
+                            {[selectedProfile.city, selectedProfile.state, selectedProfile.country].filter(Boolean).join(", ")}
+                          </span>
                         </span>
                       )}
                       {(selectedProfile.gender || selectedProfile.health_profile?.gender) && (
