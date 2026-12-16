@@ -5,6 +5,7 @@ const BASE = `${API_BASE_URL}/api/dashboard/payables`;
 export const getPayables = async (filters = {}, page = 1, pageSize = 15) => {
   const params = new URLSearchParams({ page, page_size: pageSize });
   if (filters.type && filters.type !== "all") params.append("type", filters.type);
+  if (filters.source && filters.source !== "all") params.append("source", filters.source);
   if (filters.status && filters.status !== "all") params.append("status", filters.status);
   if (filters.search) params.append("search", filters.search);
   if (filters.date_from) params.append("date_from", filters.date_from);

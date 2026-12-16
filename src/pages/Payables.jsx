@@ -30,6 +30,7 @@ export default function Payables() {
 
   // Filters
   const [viewType, setViewType] = useState("all"); // all, payouts, refunds
+  const [sourceFilter, setSourceFilter] = useState("all"); // all, appointments, packages
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -76,6 +77,7 @@ export default function Payables() {
     try {
       const data = await getPayables({
         type: viewType,
+        source: sourceFilter,
         status: statusFilter,
         search,
         date_from: dateFrom,
@@ -95,7 +97,7 @@ export default function Payables() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [viewType, statusFilter, search, dateFrom, dateTo, page]);
+  }, [viewType, sourceFilter, statusFilter, search, dateFrom, dateTo, page]);
 
   useEffect(() => {
     fetchPayables();
@@ -459,6 +461,16 @@ export default function Payables() {
           )}
 
           <select
+            value={sourceFilter}
+            onChange={(e) => { setSourceFilter(e.target.value); setPage(1); }}
+            className="px-3 py-2 text-xs font-bold text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-300 cursor-pointer shadow-xs"
+          >
+            <option value="all">All Sources</option>
+            <option value="appointments">Consultations</option>
+            <option value="packages">Care Packages</option>
+          </select>
+
+          <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             className="px-3 py-2 text-xs font-bold text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-300 cursor-pointer shadow-xs"
@@ -528,9 +540,20 @@ export default function Payables() {
                       </td>
 
                       <td className="px-5 py-4">
-                        <div className="font-bold text-gray-900">Appt #{item.id}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${
+                            item.source_type === "PACKAGE"
+                              ? "bg-purple-50 text-purple-700 border border-purple-200"
+                              : "bg-blue-50 text-blue-700 border border-blue-200"
+                          }`}>
+                            {item.source_type === "PACKAGE" ? "Care Package" : "Consultation"}
+                          </span>
+                          <span className="font-bold text-gray-900">
+                            {item.source_type === "PACKAGE" ? (item.package_title || `Pkg #${item.raw_id}`) : `Appt #${item.id}`}
+                          </span>
+                        </div>
                         <div className="text-[11px] text-gray-400 mt-0.5">
-                          {item.slot_date || "Date scheduled"} · {item.appointment_type}
+                          {item.slot_date || "Active"} · {item.appointment_type}
                         </div>
                       </td>
 

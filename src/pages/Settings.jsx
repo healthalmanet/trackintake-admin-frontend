@@ -19,6 +19,11 @@ export default function Settings() {
   const [offlinePrice, setOfflinePrice] = useState(499);
   const [inhouseCommission, setInhouseCommission] = useState(5);
   const [expertCommission, setExpertCommission] = useState(5);
+  const [inhousePackageCommission, setInhousePackageCommission] = useState(10);
+  const [expertPackageCommission, setExpertPackageCommission] = useState(10);
+  const [staticPackages, setStaticPackages] = useState([]);
+  const [pkgModal, setPkgModal] = useState(null); // null | { id?, title, duration_days, price, description, featuresText, included_consultations, is_active }
+  const [savingPkg, setSavingPkg] = useState(false);
   const [autoApply, setAutoApply] = useState(true);
   const [applyImmediately, setApplyImmediately] = useState(true);
 
@@ -44,6 +49,8 @@ export default function Settings() {
   const [editOfflinePrice, setEditOfflinePrice] = useState("");
   const [isCustomCommission, setIsCustomCommission] = useState(false);
   const [editCustomCommission, setEditCustomCommission] = useState("");
+  const [isCustomPkgCommission, setIsCustomPkgCommission] = useState(false);
+  const [editCustomPkgCommission, setEditCustomPkgCommission] = useState("");
   const [savingPractitioner, setSavingPractitioner] = useState(false);
   const [modalError, setModalError] = useState("");
 
@@ -51,13 +58,18 @@ export default function Settings() {
   const loadData = useCallback(async (searchTerm = search) => {
     try {
       setError("");
-      const res = await api.getInhousePricingSettings(searchTerm);
+      const [res, pkgRes] = await Promise.all([
+        api.getInhousePricingSettings(searchTerm),
+        api.getAdminPackages({ scope: "inhouse_static" }).catch(() => ({ results: [] })),
+      ]);
       if (res.status === "success") {
         setConfig(res.config);
         setOnlinePrice(res.config.online_price);
         setOfflinePrice(res.config.offline_price);
         setInhouseCommission(res.config.platform_commission_percent ?? 5);
         setExpertCommission(res.config.expert_commission_percent ?? 5);
+        setInhousePackageCommission(res.config.package_inhouse_commission_percent ?? 10);
+        setExpertPackageCommission(res.config.package_expert_commission_percent ?? 10);
         setAutoApply(res.config.auto_apply_to_all);
         setExpertFixedPricing(Boolean(res.config.expert_fixed_pricing_enabled));
         setExpertOnlinePrice(res.config.expert_online_price ?? 999);
@@ -66,6 +78,7 @@ export default function Settings() {
         setInhousePractitioners(res.inhouse_practitioners || []);
         setExpertPractitioners(res.expert_practitioners || []);
       }
+      setStaticPackages(pkgRes?.results || []);
     } catch (err) {
       setError(err.message || "Failed to load platform settings.");
     } finally {
@@ -104,6 +117,8 @@ export default function Settings() {
         offline_price: parseFloat(offlinePrice),
         platform_commission_percent: parseFloat(inhouseCommission),
         expert_commission_percent: parseFloat(expertCommission),
+        package_inhouse_commission_percent: parseFloat(inhousePackageCommission),
+        package_expert_commission_percent: parseFloat(expertPackageCommission),
         auto_apply_to_all: autoApply,
         apply_to_existing: applyImmediately,
         expert_fixed_pricing_enabled: expertFixedPricing,
@@ -145,6 +160,8 @@ export default function Settings() {
         offline_price: parseFloat(offlinePrice),
         platform_commission_percent: parseFloat(inhouseCommission),
         expert_commission_percent: parseFloat(expertCommission),
+        package_inhouse_commission_percent: parseFloat(inhousePackageCommission),
+        package_expert_commission_percent: parseFloat(expertPackageCommission),
         auto_apply_to_all: autoApply,
         apply_to_existing: false, // Don't overwrite in-house rates
         expert_fixed_pricing_enabled: expertFixedPricing,
@@ -177,6 +194,14 @@ export default function Settings() {
       const defaultRate = practitioner.nutritionist_type === "expert" ? expertCommission : inhouseCommission;
       setEditCustomCommission(defaultRate);
     }
+    if (practitioner.custom_package_commission_percent !== null && practitioner.custom_package_commission_percent !== undefined) {
+      setIsCustomPkgCommission(true);
+      setEditCustomPkgCommission(practitioner.custom_package_commission_percent);
+    } else {
+      setIsCustomPkgCommission(false);
+      const defaultPkgRate = practitioner.nutritionist_type === "expert" ? expertPackageCommission : inhousePackageCommission;
+      setEditCustomPkgCommission(defaultPkgRate);
+    }
     setModalError("");
   };
 
@@ -204,6 +229,8 @@ export default function Settings() {
         offline_price: parseFloat(editOfflinePrice),
         use_default_commission: !isCustomCommission,
         custom_commission_percent: isCustomCommission ? parseFloat(editCustomCommission) : null,
+        use_default_package_commission: !isCustomPkgCommission,
+        custom_package_commission_percent: isCustomPkgCommission ? parseFloat(editCustomPkgCommission) : null,
       });
 
       setSuccessMsg(`Successfully updated pricing and commission for ${editingPractitioner.full_name}!`);
@@ -325,7 +352,7 @@ export default function Settings() {
             </div>
 
             <form onSubmit={handleSaveInhouse} className="p-4 sm:p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Online Rate */}
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -407,6 +434,31 @@ export default function Settings() {
                     ))}
                   </div>
                 </div>
+
+                {/* In-House Package Commission Cut */}
+                <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                      <Percent size={14} className="text-emerald-600" />
+                      Package Commission (%)
+                    </span>
+                    <span className="text-[11px] font-black text-emerald-700">{inhousePackageCommission}%</span>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      value={inhousePackageCommission}
+                      onChange={(e) => setInhousePackageCommission(e.target.value)}
+                      required
+                      className="w-full pr-7 pl-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400/20 focus:border-emerald-500"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">%</span>
+                  </div>
+                  <span className="text-[11px] text-emerald-700 font-medium block">Applied to In-House package sales</span>
+                </div>
               </div>
 
               {/* Compact Simulation + Options */}
@@ -440,6 +492,82 @@ export default function Settings() {
                 </button>
               </div>
             </form>
+          </div>
+
+          {/* Admin Static In-House Packages Manager */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                  Static In-House Packages
+                </span>
+                <h2 className="text-base font-black text-slate-900 mt-1">
+                  Centralized Care Packages for All In-House Nutritionists
+                </h2>
+                <p className="text-xs text-slate-500">
+                  In-House practitioners cannot create or alter packages; patients see these static packages.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPkgModal({
+                  title: "", duration_days: 30, price: 4999, description: "", featuresText: "Personalized Diet Plan\nWeekly Check-ins\nDirect Chat Support", included_consultations: 4, is_active: true, is_inhouse_static: true,
+                })}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs shrink-0"
+              >
+                + Add Static Package
+              </button>
+            </div>
+            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+              {staticPackages.length === 0 ? (
+                <div className="md:col-span-3 text-center py-6 text-xs text-slate-400 font-medium">
+                  No static In-House packages configured yet. Click "+ Add Static Package" to create one.
+                </div>
+              ) : staticPackages.map((sp) => (
+                <div key={sp.id} className={`p-4 rounded-xl border space-y-2.5 flex flex-col justify-between ${sp.is_active ? "bg-slate-50/70 border-slate-200" : "bg-slate-100/60 border-slate-200 opacity-70"}`}>
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="font-black text-sm text-slate-900">{sp.title}</h4>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${sp.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>
+                        {sp.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </div>
+                    <p className="text-lg font-black text-orange-600 mt-1">₹{sp.price} <span className="text-xs font-semibold text-slate-500">/ {sp.duration_days} days</span></p>
+                    {sp.description && <p className="text-xs text-slate-600 mt-1 line-clamp-2">{sp.description}</p>}
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-[11px]">
+                    <span className="text-slate-500 font-semibold">{sp.purchase_count || 0} purchases</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPkgModal({
+                          ...sp,
+                          featuresText: Array.isArray(sp.features) ? sp.features.join("\n") : "",
+                        })}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-orange-400 text-slate-700 font-bold cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.deleteAdminPackage(sp.id);
+                            setSuccessMsg("Static package removed/deactivated.");
+                            await loadData();
+                          } catch (err) {
+                            setError(err.message);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* In-House Clinicians Directory */}
@@ -551,13 +679,13 @@ export default function Settings() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* Expert Platform Commission Setting */}
                 <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
                       <Percent size={14} className="text-amber-600" />
-                      Expert Platform Commission Cut (%)
+                      Consultation Commission (%)
                     </span>
                     <span className="text-xs font-black text-amber-600">{expertCommission}%</span>
                   </div>
@@ -590,6 +718,31 @@ export default function Settings() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* Expert Package Commission Setting */}
+                <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                      <Percent size={14} className="text-emerald-600" />
+                      Package Commission (%)
+                    </span>
+                    <span className="text-xs font-black text-emerald-700">{expertPackageCommission}%</span>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      value={expertPackageCommission}
+                      onChange={(e) => setExpertPackageCommission(e.target.value)}
+                      required
+                      className="w-full pr-7 pl-3 py-1.5 bg-white border border-emerald-300 rounded-lg text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400/20 focus:border-emerald-500"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">%</span>
+                  </div>
+                  <span className="text-[11px] text-emerald-700 font-medium block">Applied to Expert custom package sales</span>
                 </div>
 
                 {/* Info & Simulation */}
@@ -790,6 +943,42 @@ export default function Settings() {
                 </div>
               </div>
 
+              {/* Package Commission Cut */}
+              <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-950 flex items-center gap-1">
+                    <Percent size={14} className="text-emerald-600" /> Care Package Commission
+                  </span>
+                  <span className="text-xs font-black text-emerald-700">
+                    {isCustomPkgCommission ? `${editCustomPkgCommission}% (Custom)` : `${editingPractitioner.nutritionist_type === "expert" ? expertPackageCommission : inhousePackageCommission}% (Default)`}
+                  </span>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={isCustomPkgCommission}
+                    onChange={(e) => setIsCustomPkgCommission(e.target.checked)}
+                    className="text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span>Override package commission rate for this practitioner</span>
+                </label>
+                {isCustomPkgCommission && (
+                  <div className="relative max-w-[140px]">
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      value={editCustomPkgCommission}
+                      onChange={(e) => setEditCustomPkgCommission(e.target.value)}
+                      placeholder="10.0"
+                      className="w-full pr-7 pl-3 py-1.5 text-sm font-bold bg-white border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/20 focus:border-emerald-500"
+                    />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">%</span>
+                  </div>
+                )}
+              </div>
+
               {/* Action buttons */}
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
@@ -806,6 +995,85 @@ export default function Settings() {
                 >
                   {savingPractitioner ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                   Save Practitioner Settings
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Static In-House Package Modal */}
+      {pkgModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <h3 className="font-black text-sm text-slate-900">
+                {pkgModal.id ? "Edit Static In-House Package" : "Create Static In-House Package"}
+              </h3>
+              <button onClick={() => setPkgModal(null)} className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 cursor-pointer"><X size={16} /></button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingPkg(true);
+                try {
+                  const payload = {
+                    title: pkgModal.title,
+                    duration_days: Number(pkgModal.duration_days),
+                    price: Number(pkgModal.price),
+                    description: pkgModal.description,
+                    features: (pkgModal.featuresText || "").split("\n").map((s) => s.trim()).filter(Boolean),
+                    included_consultations: Number(pkgModal.included_consultations || 0),
+                    is_active: Boolean(pkgModal.is_active),
+                    is_inhouse_static: true,
+                  };
+                  if (pkgModal.id) {
+                    await api.updateAdminPackage(pkgModal.id, payload);
+                    setSuccessMsg("Static In-House package updated.");
+                  } else {
+                    await api.createAdminPackage(payload);
+                    setSuccessMsg("Static In-House package created.");
+                  }
+                  setPkgModal(null);
+                  await loadData();
+                } catch (err) {
+                  setError(err.message);
+                } finally {
+                  setSavingPkg(false);
+                }
+              }}
+              className="p-4 space-y-3 text-xs"
+            >
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Package Title *</label>
+                <input required value={pkgModal.title} onChange={(e) => setPkgModal({ ...pkgModal, title: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" placeholder="e.g. 1 Month In-House Care" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Price (₹) *</label>
+                  <input type="number" min="0" required value={pkgModal.price} onChange={(e) => setPkgModal({ ...pkgModal, price: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Duration (Days) *</label>
+                  <input type="number" min="1" required value={pkgModal.duration_days} onChange={(e) => setPkgModal({ ...pkgModal, duration_days: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+                </div>
+              </div>
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Description</label>
+                <textarea rows={2} value={pkgModal.description} onChange={(e) => setPkgModal({ ...pkgModal, description: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Included Features (one per line)</label>
+                <textarea rows={3} value={pkgModal.featuresText} onChange={(e) => setPkgModal({ ...pkgModal, featuresText: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              </div>
+              <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                <input type="checkbox" checked={pkgModal.is_active} onChange={(e) => setPkgModal({ ...pkgModal, is_active: e.target.checked })} />
+                <span>Active (Visible to Patients)</span>
+              </label>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onClick={() => setPkgModal(null)} className="px-4 py-2 rounded-lg bg-slate-100 font-bold text-slate-600 cursor-pointer">Cancel</button>
+                <button type="submit" disabled={savingPkg} className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-bold cursor-pointer disabled:opacity-50">
+                  {savingPkg ? "Saving..." : "Save Package"}
                 </button>
               </div>
             </form>
