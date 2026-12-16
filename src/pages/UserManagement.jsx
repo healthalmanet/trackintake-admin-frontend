@@ -7,7 +7,9 @@ import {
   Crown, FileText, ExternalLink, Video, IndianRupee
 } from "lucide-react";
 import * as api from "../api/users";
+import { createAdminPackage, updateAdminPackage, deleteAdminPackage } from "../api/settings";
 import { API_BASE_URL } from "../config";
+import UpgradePlanModal from "../components/UpgradePlanModal";
 
 const CLOUDINARY_CLOUD_NAME = "dkcfeta0f";
 
@@ -770,8 +772,11 @@ function UserDetailModal({ userId, onClose }) {
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMsg, setPwMsg] = useState("");
   const [togglingStatus, setTogglingStatus] = useState(false);
+  const [pkgEditor, setPkgEditor] = useState(null);
+  const [savingPkg, setSavingPkg] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
-  useEffect(() => {
+  const loadUserDetail = useCallback(() => {
     setLoading(true);
     api.getUser(userId)
       .then(d => {
@@ -808,6 +813,10 @@ function UserDetailModal({ userId, onClose }) {
       })
       .finally(() => setLoading(false));
   }, [userId]);
+
+  useEffect(() => {
+    loadUserDetail();
+  }, [loadUserDetail]);
 
   function flattenForForm(d) {
     if (!d) return {};
@@ -1366,6 +1375,141 @@ function UserDetailModal({ userId, onClose }) {
                         </div>
                       )}
 
+                      {/* Practitioner Care Packages */}
+                      <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <div>
+                            <h4 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
+                              {data.nutritionist_profile.nutritionist_type === "inhouse"
+                                ? "In-House Static Care Packages (Admin Managed)"
+                                : "Practitioner Care Packages"}
+                            </h4>
+                            <p className="text-[11px] text-slate-500">
+                              {data.nutritionist_profile.nutritionist_type === "inhouse"
+                                ? "Fixed platform-wide packages applied automatically to this In-House clinician."
+                                : "Custom packages created by this Expert or altered by Admin."}
+                            </p>
+                          </div>
+                          {data.nutritionist_profile.nutritionist_type !== "inhouse" && (
+                            <button
+                              type="button"
+                              onClick={() => setPkgEditor({
+                                nutritionist_id: data.id,
+                                title: "",
+                                duration_days: 30,
+                                price: 5000,
+                                description: "",
+                                featuresText: "Personalized Diet Plan\nDirect Chat Support",
+                                is_active: true,
+                              })}
+                              className="px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer"
+                            >
+                              + Add Package
+                            </button>
+                          )}
+                        </div>
+
+                        {Array.isArray(data.nutritionist_profile.packages) && data.nutritionist_profile.packages.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {data.nutritionist_profile.packages.map((pkg) => (
+                              <div key={pkg.id} className="p-3 rounded-xl bg-white border border-slate-200 flex flex-col justify-between gap-2 text-xs">
+                                <div>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold text-slate-900">{pkg.title}</span>
+                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${pkg.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                                      {pkg.is_active ? "Active" : "Inactive"}
+                                    </span>
+                                  </div>
+                                  <p className="font-black text-orange-600 mt-0.5">₹{pkg.price} · {pkg.duration_days} days</p>
+                                  {pkg.description && <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">{pkg.description}</p>}
+                                </div>
+                                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                                  <span className="text-slate-400 font-semibold">{pkg.purchase_count || 0} sold</span>
+                                  {!pkg.is_inhouse_static && (
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setPkgEditor({
+                                          ...pkg,
+                                          featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : "",
+                                        })}
+                                        className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer"
+                                      >
+                                        Edit
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          await deleteAdminPackage(pkg.id);
+                                          const fresh = await api.getUser(userId);
+                                          setData(prev => ({ ...prev, nutritionist_profile: fresh.nutritionist_profile || prev.nutritionist_profile }));
+                                        }}
+                                        className="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 font-bold text-rose-700 cursor-pointer"
+                                      >
+                                        Delete
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-slate-400 italic">No packages found.</p>
+                        )}
+
+                        {pkgEditor && (
+                          <div className="p-3.5 rounded-xl bg-white border-2 border-orange-200 space-y-2.5 text-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="font-black text-slate-900">{pkgEditor.id ? "Edit Package" : "New Package"}</span>
+                              <button type="button" onClick={() => setPkgEditor(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer"><X size={14} /></button>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                              <input placeholder="Title" value={pkgEditor.title} onChange={(e) => setPkgEditor({ ...pkgEditor, title: e.target.value })} className="px-2.5 py-1.5 border border-slate-200 rounded-lg sm:col-span-1" />
+                              <input type="number" min="0" placeholder="Price (₹)" value={pkgEditor.price} onChange={(e) => setPkgEditor({ ...pkgEditor, price: e.target.value })} className="px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+                              <input type="number" min="1" placeholder="Days" value={pkgEditor.duration_days} onChange={(e) => setPkgEditor({ ...pkgEditor, duration_days: e.target.value })} className="px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+                            </div>
+                            <textarea rows={2} placeholder="Description" value={pkgEditor.description} onChange={(e) => setPkgEditor({ ...pkgEditor, description: e.target.value })} className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+                            <textarea rows={2} placeholder="Features (one per line)" value={pkgEditor.featuresText} onChange={(e) => setPkgEditor({ ...pkgEditor, featuresText: e.target.value })} className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+                            <div className="flex items-center justify-between">
+                              <label className="flex items-center gap-1.5 font-semibold cursor-pointer">
+                                <input type="checkbox" checked={pkgEditor.is_active} onChange={(e) => setPkgEditor({ ...pkgEditor, is_active: e.target.checked })} />
+                                <span>Active</span>
+                              </label>
+                              <button
+                                type="button"
+                                disabled={savingPkg}
+                                onClick={async () => {
+                                  setSavingPkg(true);
+                                  try {
+                                    const payload = {
+                                      nutritionist_id: data.id,
+                                      is_inhouse_static: false,
+                                      title: pkgEditor.title,
+                                      price: Number(pkgEditor.price),
+                                      duration_days: Number(pkgEditor.duration_days),
+                                      description: pkgEditor.description,
+                                      features: (pkgEditor.featuresText || "").split("\n").map(s => s.trim()).filter(Boolean),
+                                      is_active: Boolean(pkgEditor.is_active),
+                                    };
+                                    if (pkgEditor.id) await updateAdminPackage(pkgEditor.id, payload);
+                                    else await createAdminPackage(payload);
+                                    const fresh = await api.getUser(userId);
+                                    setData(prev => ({ ...prev, nutritionist_profile: fresh.nutritionist_profile || prev.nutritionist_profile }));
+                                    setPkgEditor(null);
+                                  } finally {
+                                    setSavingPkg(false);
+                                  }
+                                }}
+                                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                {savingPkg ? "Saving..." : "Save Package"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
                       {data.nutritionist_profile.additional_certifications && (
                         <div className="bg-slate-50/80 rounded-xl p-3.5 border border-slate-100">
                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Additional Certifications & Fellowships</p>
@@ -1499,9 +1643,34 @@ function UserDetailModal({ userId, onClose }) {
               {/* SUBSCRIPTIONS TAB */}
               {activeTab === "subscriptions" && (
                 <div className="space-y-6">
+                  {showUpgradeModal && (
+                    <UpgradePlanModal
+                      userId={data.id}
+                      userName={data.full_name}
+                      userRole={data.role}
+                      currentPlanId={data.active_subscription?.plan_id || null}
+                      onClose={() => setShowUpgradeModal(false)}
+                      onSuccess={(res) => {
+                        setSaveMsg(res?.message || "Plan upgraded successfully!");
+                        setSaveMsgType("success");
+                        loadUserDetail();
+                        setTimeout(() => setSaveMsg(""), 5000);
+                      }}
+                    />
+                  )}
                   {/* Active Subscription Banner */}
                   <div>
-                    <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3">Active Subscription Status</h3>
+                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                      <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Active Subscription Status</h3>
+                      <button
+                        type="button"
+                        onClick={() => setShowUpgradeModal(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
+                      >
+                        <Crown size={14} />
+                        {data.active_subscription ? "Upgrade / Change Plan" : "Assign Subscription Plan"}
+                      </button>
+                    </div>
                     {data.active_subscription ? (
                       <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-white border border-amber-200 shadow-xs space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

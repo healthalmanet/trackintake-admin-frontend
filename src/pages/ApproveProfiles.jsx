@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getApprovals, executeApprovalAction } from "../api/approvals";
 import { API_BASE_URL } from "../config";
+import UpgradePlanModal from "../components/UpgradePlanModal";
 
 const CLOUDINARY_CLOUD_NAME = "dkcfeta0f";
 
@@ -77,6 +78,7 @@ export default function ApproveProfiles() {
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [verifyTarget, setVerifyTarget] = useState(null);
   const [unverifyTarget, setUnverifyTarget] = useState(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = "success") => {
@@ -1039,9 +1041,39 @@ export default function ApproveProfiles() {
                 {/* TAB 5: SUBSCRIPTIONS & BILLING */}
                 {modalTab === "subscriptions" && (
                   <div className="space-y-6">
+                    {showUpgradeModal && (
+                      <UpgradePlanModal
+                        userId={selectedProfile.user_id}
+                        userName={selectedProfile.full_name}
+                        userRole="nutritionist"
+                        currentPlanId={selectedProfile.active_subscription?.plan_id || null}
+                        onClose={() => setShowUpgradeModal(false)}
+                        onSuccess={async (res) => {
+                          showToast(res?.message || "Nutritionist plan upgraded successfully!");
+                          if (res?.subscription) {
+                            setSelectedProfile(prev => prev ? {
+                              ...prev,
+                              active_subscription: res.subscription,
+                              subscriptions: [res.subscription, ...(prev.subscriptions || []).map(s => ({ ...s, is_active: false }))],
+                            } : prev);
+                          }
+                          await fetchProfiles(true);
+                        }}
+                      />
+                    )}
                     {/* Active Subscription Banner */}
                     <div>
-                      <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Active Subscription Status</h4>
+                      <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                        <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active Subscription Status</h4>
+                        <button
+                          type="button"
+                          onClick={() => setShowUpgradeModal(true)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
+                        >
+                          <Crown size={14} />
+                          {selectedProfile.active_subscription ? "Upgrade / Change Plan" : "Assign Subscription Plan"}
+                        </button>
+                      </div>
                       {selectedProfile.active_subscription ? (
                         <div className="p-6 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-white border border-amber-200 shadow-xs space-y-4">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

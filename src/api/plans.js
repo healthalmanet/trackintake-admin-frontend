@@ -27,3 +27,14 @@ export const updatePlan = async (id, data) => {
   if (!res.ok) throw new Error("Failed to update plan");
   return res.json();
 };
+
+export const assignUserPlan = async (payload) => {
+  const res = await fetch(`${BASE}/assign-plan/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Failed to assign subscription plan");
+  return data;
+};
